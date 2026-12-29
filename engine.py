@@ -10,12 +10,19 @@ INSTRUMENTS = [
     ("USDJPY", "Dolar / jen", "Forex", "USDJPY=X", 3, .00015, .0001),
     ("USDPLN", "Dolar / złoty", "Forex", "USDPLN=X", 4, .0007, .0001),
     ("EURPLN", "Euro / złoty", "Forex", "EURPLN=X", 4, .0007, .0001),
+    ("EURCHF", "Euro / frank", "Forex", "EURCHF=X", 5, .0002, .0001),
+    ("GBPJPY", "Funt / jen", "Forex", "GBPJPY=X", 3, .0002, .0001),
+    ("EURJPY", "Euro / jen", "Forex", "EURJPY=X", 3, .00018, .0001),
+    ("AUDUSD", "Dolar australijski / dolar", "Forex", "AUDUSD=X", 5, .00018, .0001),
+    ("USDCHF", "Dolar / frank", "Forex", "USDCHF=X", 5, .0002, .0001),
     ("GOLD", "Złoto", "Surowce", "GC=F", 1, .0002, .00015),
     ("SILVER", "Srebro", "Surowce", "SI=F", 3, .0010, .00015),
     ("USOIL", "Ropa WTI", "Surowce", "CL=F", 2, .0006, .00015),
+    ("NATGAS", "Gaz ziemny", "Surowce", "NG=F", 3, .0040, .0003),
     ("WIG20", "WIG20", "Indeksy", "WIG20.WA", 1, .0008, .00015),
     ("DAX", "DAX", "Indeksy", "^GDAXI", 1, .0002, .00015),
     ("SPX", "S&P 500", "Indeksy", "^GSPC", 1, .0002, .00015),
+    ("US100", "Nasdaq 100", "Indeksy", "^NDX", 1, .0002, .00015),
     ("SX5E", "Euro Stoxx 50", "Indeksy", "^STOXX50E", 1, .0004, .00015),
     ("PKO", "PKO BP", "Akcje", "PKO.WA", 2, .0025, .0002),
     ("JSW", "JSW", "Akcje", "JSW.WA", 2, .0035, .0002),
@@ -25,6 +32,8 @@ INSTRUMENTS = [
     ("BTCUSD", "Bitcoin", "Krypto", "BTC-USD", 0, .0025, .0005),
     ("ETHUSD", "Ethereum", "Krypto", "ETH-USD", 1, .0030, .0005),
 ]
+# nazwy pokazywane w aplikacji, jak u brokera CFD; klucze zostaja, zeby nie zgubic historii
+TICKER = {"USOIL": "OIL (WTI)", "WIG20": "W20", "DAX": "DE40", "SPX": "US500", "SX5E": "EU50", "BTCUSD": "BITCOIN", "ETHUSD": "ETHEREUM"}
 SESSION = {"Indeksy", "Akcje"}
 
 

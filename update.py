@@ -93,7 +93,7 @@ def main():
         got = list(p.map(get, INSTRUMENTS))
     for k, h1, d1 in got:
         key, name, group, _, dec, cost, night = k
-        info = {"key": key, "name": name, "group": group, "dec": dec}
+        info = {"key": key, "ticker": TICKER.get(key, key), "name": name, "group": group, "dec": dec}
         if h1 is None:
             errors.append(key); items.append(info); print("BLAD", key, d1, file=sys.stderr); continue
         info.update(price=h1["price"], price_time=h1["price_time"], rating={})
