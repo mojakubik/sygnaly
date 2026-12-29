@@ -1,0 +1,33 @@
+name: Sygnały
+on:
+  schedule:
+    - cron: "12 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: { group: sygnaly, cancel-in-progress: false }
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "cryptography>=43,<50"
+      - run: python update.py
+        env:
+          SYGNALY_HASLO: ${{ secrets.SYGNALY_HASLO }}
+      - name: Zapis historii sygnałów
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/signals.enc
+          git diff --cached --quiet || (git commit -m "Aktualizacja sygnałów" && git push)
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: docs }
+      - id: pages
+        uses: actions/deploy-pages@v4
