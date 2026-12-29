@@ -1,10 +1,11 @@
-"""Uruchamiane co godzine: pobiera dane, rozlicza otwarte sygnaly, dodaje nowe, zapisuje docs/data/signals.json."""
+"""Uruchamiane co godzine: pobiera dane, rozlicza otwarte sygnaly, dodaje nowe, zapisuje zaszyfrowany docs/data/signals.enc."""
 import json, os, sys
 from concurrent.futures import ThreadPoolExecutor
+import vault
 from engine import *
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "docs", "data", "signals.json")
+OUT = os.path.join(HERE, "docs", "data", "signals.enc")
 SEED_BARS = 60
 
 
@@ -73,9 +74,12 @@ def seed(key, tf, cfg, done, cost, night):
 
 
 def main():
+    password = os.environ.get("SYGNALY_HASLO", "").strip()
+    if len(password) < vault.MIN_LEN:
+        sys.exit("Ustaw sekret SYGNALY_HASLO (co najmniej %d znakow). Nic nie zapisano." % vault.MIN_LEN)
     now = time.time()
     cfg = json.load(open(os.path.join(HERE, "backtest.json")))
-    old = json.load(open(OUT)) if os.path.exists(OUT) else {"trades": [], "keys": []}
+    old, salt = vault.read(OUT, password) if os.path.exists(OUT) else ({"trades": [], "keys": []}, None)
     trades, keys, items, errors = old["trades"], set(old["keys"]), [], []
 
     def get(k):
@@ -112,8 +116,8 @@ def main():
         sys.exit("Brak danych dla wszystkich instrumentow")
     live = [t for t in trades if t["status"] != "zamkniety"]
     past = sorted((t for t in trades if t["status"] == "zamkniety"), key=lambda t: -t["closed"])
-    json.dump({"updated": int(now), "errors": errors, "instruments": items, "rules": cfg, "keys": sorted(keys),
-               "trades": live + past}, open(OUT, "w"), ensure_ascii=False, separators=(",", ":"))
+    vault.write(OUT, password, {"updated": int(now), "errors": errors, "instruments": items, "rules": cfg, "keys": sorted(keys),
+               "trades": live + past}, salt)
     print("otwarte:", len(live), "zamkniete:", len(past), "bledy:", errors)
 
 
