@@ -23,11 +23,11 @@ button{font:inherit;color:inherit;cursor:pointer}.chips button{border:1px solid 
 .bar i{position:absolute;top:-5px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--ink);border:3px solid var(--card)}
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:9px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}th{font-weight:500;color:var(--mut);font-size:13px}
 nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;background:none;padding:16px 4px;color:var(--mut)}nav button[aria-current=page]{color:var(--ink);font-weight:700}
+nav button{flex:1 1 auto;font-size:15px;border:0;background:none;padding:16px 4px;color:var(--mut)}nav button[aria-current=page]{color:var(--ink);font-weight:700}
 :focus-visible{outline:3px solid var(--buy);outline-offset:-3px}
 nav[hidden]{display:none}input{width:100%;font:inherit;padding:13px;border:1px solid var(--mut);border-radius:10px;background:var(--card);color:var(--ink)}.go{width:100%;min-height:48px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
 </style></head><body><main id="app"><p>Wczytuję sygnały…</p></main>
-<nav><button data-v="now">Sygnały</button><button data-v="past">Historia</button><button data-v="test">Skuteczność</button></nav>
+<nav><button data-v="now">Sygnały</button><button data-v="rate">Oceny</button><button data-v="past">Historia</button><button data-v="test">Skuteczność</button></nav>
 <script>
 let D,V='now',G='Wszystkie',T='H4 i D1';const $=document.getElementById('app');
 const nf=(x,d)=>x.toLocaleString('pl-PL',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -38,6 +38,8 @@ const day=s=>new Date(s*1000).toLocaleDateString('pl-PL',{day:'numeric',month:'s
 const I=k=>D.instruments.find(i=>i.key===k);
 const side=t=>`<span class="side ${t.d>0?'buy':'sell'}">${t.d>0?'▲ BUY':'▼ SELL'}</span>`;
 const RULE={wybicie:'Wybicie z zakresu 20 świec zgodnie z trendem (EMA 200)',srednie:'Przecięcie EMA 20 i EMA 50 zgodnie z trendem (EMA 200)',macd:'Przecięcie MACD zgodnie z trendem (EMA 200)',cofniecie:'Krótkie cofnięcie (RSI 2) w trendzie EMA 50/200'};
+const lab=x=>x>.5?['Mocne kupno','buy']:x>.1?['Kupno','buy']:x<-.5?['Mocna sprzedaż','sell']:x<-.1?['Sprzedaż','sell']:['Neutralnie',''];
+const rate=x=>x==null?'–':`<b class="${lab(x)[1]}">${lab(x)[0]}</b>`;
 const chips=(arr,cur,f)=>`<div class="chips">${arr.map(x=>`<button data-${f}="${x}" aria-pressed="${x===cur}">${x}</button>`).join('')}</div>`;
 const flt=t=>(G==='Wszystkie'||I(t.key).group===G)&&(T==='H4 i D1'||t.tf===T);
 function card(t){const i=I(t.key),f=x=>nf(x,i.dec),lo=t.sl,span=t.tp-t.sl,p=i.price,g=D.rules[t.tf].groups[i.group];
@@ -46,6 +48,7 @@ function card(t){const i=I(t.key),f=x=>nf(x,i.dec),lo=t.sl,span=t.tp-t.sl,p=i.pr
  return `<article class="card"><div class="top"><div><b>${i.name}</b><div class="mut">${t.key} · ${t.tf} · ${t.status==='czeka'?'czeka na otwarcie rynku':(fresh?'nowy, ':'')+'od '+(t.tf==='D1'?day(t.opened):when(t.opened))}</div></div>${side(t)}</div>
  <div class="lv"><div><span>Wejście</span><b>${f(t.entry)}</b></div><div><span>TP</span><b class="buy">${f(t.tp)}</b><span>${pct(t.tp,t.entry)}</span></div><div><span>SL</span><b class="sell">${f(t.sl)}</b><span>${pct(t.sl,t.entry)}</span></div></div>
  ${pos==null?'':`<div class="bar" style="--e:${e}%" role="img" aria-label="Cena między SL a TP"><i style="left:${pos}%"></i></div><div class="mut">Cena ${f(p)}, teraz ${R(now)}${t.status==='otwarty'&&Math.abs(now)>.5?'. Cena odeszła od wejścia, sygnał nie jest już świeży.':''}</div>`}
+ ${i.rating&&i.rating[t.tf]?`<div style="margin:8px 0;font-size:15px">Ocena techniczna ${t.tf}: ${rate(i.rating[t.tf][0])}<div class="mut">średnie: ${lab(i.rating[t.tf][1])[0].toLowerCase()}, oscylatory: ${lab(i.rating[t.tf][2])[0].toLowerCase()}</div></div>`:''}
  <div class="mut">Ta reguła, ${i.group.toLowerCase()}, nowsze dane: ${g.n?`średnio ${R(g.avg)} na sygnał (${g.n} sygn.${g.n<100?', za mała próba na wnioski':''})`:'brak danych'}</div></article>`}
 function render(){const age=(Date.now()/1000-D.updated)/3600;let h='';
  if(V==='now'){const L=D.trades.filter(t=>t.status!=='zamkniety'&&flt(t)).sort((a,b)=>b.signal_at-a.signal_at);
@@ -53,6 +56,10 @@ function render(){const age=(Date.now()/1000-D.updated)/3600;let h='';
   <div class="warn">W teście na nowszych danych te reguły po kosztach nie zarabiały. Traktuj sygnały jako materiał do obserwacji, najlepiej na koncie demo.</div>
   ${chips(['Wszystkie','Forex','Surowce','Indeksy','Akcje','Krypto'],G,'g')}${chips(['H4 i D1','H4','D1'],T,'t')}${L.map(card).join('')||'<p>Brak otwartych sygnałów dla tego wyboru.</p>'}
   <p class="mut">Ceny pochodzą z rynku bazowego lub kontraktów terminowych i mogą być opóźnione. U brokera CFD kwotowanie będzie inne, więc przenoś odległość TP i SL w procentach.</p>`}
+ if(V==='rate'){const L=D.instruments.filter(i=>G==='Wszystkie'||i.group===G);
+  h=`<h1>Oceny techniczne</h1><p class="mut">Suma 25 wskaźników według metody opisanej przez TradingView, bez średniej VWMA. Liczona z naszych danych, więc może się trochę różnić. Aktualizacja: ${when(D.updated)}</p>${chips(['Wszystkie','Forex','Surowce','Indeksy','Akcje','Krypto'],G,'g')}
+  <table><tr><th>Instrument</th><th>H4</th><th>D1</th></tr>${L.map(i=>`<tr><td>${i.name}</td><td>${rate(i.rating?.H4?.[0])}</td><td>${rate(i.rating?.D1?.[0])}</td></tr>`).join('')}</table>
+  <p class="mut">Ocena opisuje bieżący trend i nie jest osobnym sygnałem wejścia. W teście na nowszych danych wejścia według samej oceny traciły po kosztach: na D1 średnio 0,03–0,06 R, na H4 0,09–0,18 R na sygnał.</p>`}
  if(V==='past'){const L=D.trades.filter(t=>t.status==='zamkniety'&&flt(t));
   h=`<h1>Historia</h1><p class="mut">Zakończone sygnały, z szacunkowymi kosztami. 1 R to kwota ryzykowana do SL.</p>${chips(['Wszystkie','Forex','Surowce','Indeksy','Akcje','Krypto'],G,'g')}${L.map(t=>`<div class="card"><div class="top"><div><b>${I(t.key).name}</b><div class="mut">${t.tf} · ${{SL:'zamknięty na SL',TP:'zamknięty na TP',CZAS:'koniec czasu pozycji'}[t.why]} · ${when(t.closed)}</div></div><div style="text-align:right">${side(t)}<div>${R(t.R)}</div></div></div></div>`).join('')||'<p>Jeszcze żaden sygnał się nie zakończył.</p>'}`}
  if(V==='test'){const L=D.trades.filter(t=>t.status==='zamkniety'&&!t.seed),s=L.reduce((a,t)=>a+t.R,0);
