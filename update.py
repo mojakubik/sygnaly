@@ -2,6 +2,7 @@
 import json, os, sys
 from concurrent.futures import ThreadPoolExecutor
 import vault
+from rating import ratings
 from engine import *
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -95,7 +96,7 @@ def main():
         info = {"key": key, "name": name, "group": group, "dec": dec}
         if h1 is None:
             errors.append(key); items.append(info); print("BLAD", key, d1, file=sys.stderr); continue
-        info.update(price=h1["price"], price_time=h1["price_time"])
+        info.update(price=h1["price"], price_time=h1["price_time"], rating={})
         items.append(info)
         for tf in ("H4", "D1"):
             raw = h1 if tf == "H4" or d1 is None else d1
@@ -103,6 +104,7 @@ def main():
             done = closed(bars, now, raw["session_end"] if tf == "D1" and group in SESSION else None)
             if len(done) <= WARMUP:
                 continue
+            info["rating"][tf] = [round(x, 3) for x in ratings(bars, len(bars) - 1)[-1]]   # z biezaca swieca, jak na TradingView
             if key + tf not in keys:
                 keys.add(key + tf)
                 t = seed(key, tf, cfg[tf], done, cost, night)
